@@ -1,0 +1,220 @@
+# Sajian — Project Memory
+
+## Overview
+Mini Resto MVP: handle **onsite POS**, **online ordering**, **menu management**, **transaction history**, and **basic reports**.
+Single-user system (owner-operated).
+
+## Tech Stack
+- **Backend:** Laravel 13, Livewire 4
+- **Frontend:** Flux 2, Blaze 1, Tailwind CSS 4
+- **Database:** PostgreSQL (local), SQLite (tests)
+- **Printing:** Browser `window.print()` for receipts
+
+## Decisions Log
+| Decision | Choice | Why |
+|---|---|---|
+| Online payment flow | COD / Manual confirmation | MVP simplicity, no gateway overhead |
+| Printing | Browser window.print() | Zero setup, works everywhere |
+| WhatsApp notification | Deferred to Phase 2 | Reduces MVP scope |
+| UI Kit | Flux 2 (over DaisyUI) | Already installed, native Livewire integration |
+| Online ordering audience | Public customer self-service | Core feature |
+| Enum types | VARCHAR + model validation | More flexible than native PG enums |
+
+## DB Schema
+
+### tables
+
+#### categories
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| name | Varchar | — |
+| slug | Varchar | Unique |
+| image | Varchar | — |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+#### customers
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| name | Varchar | — |
+| phone | Varchar | Unique |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+#### products
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| name | Varchar | Index |
+| description | Text | — |
+| image | Varchar | — |
+| stock | Unsigned Integer | Index |
+| daily_stock | Unsigned Integer | — |
+| cogs | Unsigned Integer | — |
+| price | Unsigned Integer | — |
+| is_active | Boolean | — |
+| category_id | Unsigned Big Integer | FK → categories |
+| deleted_at | Timestamp (soft delete) | — |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+#### orders
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| invoice | Varchar | Unique |
+| user_id | Unsigned Big Integer | FK → users |
+| customer_id | Unsigned Big Integer | FK → customers |
+| type | Varchar(10) [onsite\|online] | Index |
+| initial_price | Unsigned Integer | — |
+| discount | Unsigned Integer | — |
+| final_price | Unsigned Integer | — |
+| payment_status | Varchar(20) [pending\|paid\|failed\|refunded] | Index |
+| order_status | Varchar(20) [waiting\|processing\|success\|cancelled] | Index |
+| payment_method | Varchar(10) [cash\|transfer] | — |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+#### order_details
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| order_id | Unsigned Big Integer | FK → orders |
+| product_id | Unsigned Big Integer | FK → products |
+| qty | Unsigned Integer | — |
+| cogs | Unsigned Integer | — |
+| price | Unsigned Integer | — |
+| subtotal | Unsigned Integer | — |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+#### general_settings
+| Column | Type | Index |
+|---|---|---|
+| id | Unsigned Big Integer | PK |
+| key | Varchar | Unique |
+| value | Text | — |
+| created_at | Timestamp | — |
+| updated_at | Timestamp | — |
+
+### Enums (stored as VARCHAR, validated in model)
+- **order.type:** `onsite`, `online`
+- **order.payment_status:** `pending`, `paid`, `failed`, `refunded`
+- **order.order_status:** `waiting`, `processing`, `success`, `cancelled`
+- **order.payment_method:** `cash`, `transfer`
+
+## Route Map
+
+```
+Public
+  GET   /                         Landing / Online menu (kiosk-style)
+  GET   /order/{id}/status        Track order status
+
+Auth (Fortify)
+  GET   /login                    Login form
+  POST  /login                    Authenticate
+  POST  /logout                   Logout
+
+Admin (auth-protected)
+  GET   /dashboard                Dashboard
+  GET   /admin/menu               Menu management
+  GET   /admin/categories         Category management
+  GET   /admin/cashier            POS interface
+  GET   /admin/orders             Order processing
+  GET   /admin/history            Transaction history
+  GET   /admin/reports            Reports dashboard
+```
+
+## Livewire Components
+| Component | Purpose | Location |
+|---|---|---|
+| MenuManager | Product CRUD, stock tracking | `admin/menu` |
+| CategoryManager | Category CRUD with images | `admin/categories` |
+| CashierPos | Search/add items, cart, discount, cash calculator, checkout | `admin/cashier` |
+| OnlineMenu | Kiosk-style public ordering, cart, checkout | `/` (landing) |
+| OrderProcessor | List pending orders, change status | `admin/orders` |
+| OrderTracker | Public order status tracking | `/order/{id}/status` |
+| HistoryList | Filterable transaction history | `admin/history` |
+| ReportView | Date range filter, revenue/profit summary | `admin/reports` |
+
+## Model Relationships
+
+```
+User → hasMany → Order
+Customer → hasMany → Order
+Category → hasMany → Product
+Order → belongsTo → User, Customer
+Order → hasMany → OrderDetail
+OrderDetail → belongsTo → Order, Product
+Product → belongsTo → Category
+Product → hasMany → OrderDetail
+```
+
+## Build Order
+1. PostgreSQL config + `.env`
+2. Migrations (all tables)
+3. Models + relationships
+4. Seed: admin user + default settings
+5. Auth (login/logout)
+6. Menu CRUD (`MenuManager`)
+7. Onsite POS (`CashierPos`)
+8. Online ordering (`OnlineMenu`)
+9. Order processing (`OrderProcessor`)
+10. History (`HistoryList`)
+11. Reports (`ReportView`)
+12. Settings/onboarding page
+13. Print CSS
+
+## Phase 2 Backlog
+- WhatsApp notifications (owner + buyer)
+- Charts and graphs for reports
+- Voucher / promo code system
+- Customer loyalty tracking
+- Thermal printer (ESC/POS)
+
+## Phase 3 Backlog
+- Midtrans/Xendit payment gateway integration
+- Multi-user / staff accounts
+
+## Database Setup
+
+```bash
+# Install PHP PostgreSQL extension (Ubuntu/Debian)
+sudo apt install php-pgsql
+
+# Or check if already installed
+php -m | grep pgsql
+
+# Ensure PostgreSQL is running
+sudo systemctl status postgresql
+
+# Create database and user
+sudo -u postgres psql -c "CREATE USER sajian WITH PASSWORD 'sajian';"
+sudo -u postgres psql -c "CREATE DATABASE sajian OWNER sajian;"
+sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE sajian TO sajian;"
+```
+
+**Environment Variables:**
+```
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=sajian
+DB_USERNAME=sajian
+DB_PASSWORD=sajian
+```
+
+## Changelog
+
+### 2026-07-08
+- **Online Menu Rebuild**: Complete redesign of `/` route as kiosk-style self-order interface
+  - Large touch targets (56px+), elderly/kid-friendly
+  - Category sidebar with images, product grid with cart indicators
+  - Cart modal with inline checkout
+  - Appetite orange color scheme (#e85d2f)
+  - Case-insensitive search
+  - Product modal optimized for square images (taller image, compact info)
+  - 30 automated tests (87 assertions)
+  - Design spec documented in DESIGN-PAGE.md

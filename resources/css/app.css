@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+    --color-canvas: #ffffff;
+    --color-ink: #000000;
+    --color-inverse-canvas: #000000;
+    --color-inverse-ink: #ffffff;
+    --color-on-inverse-soft: rgba(255, 255, 255, 0.16);
+
+    --color-surface-soft: #f7f7f5;
+    --color-hairline: #e6e6e6;
+    --color-hairline-soft: #f1f1f1;
+
+    --color-block-lime: #dceeb1;
+    --color-block-lilac: #c5b0f4;
+    --color-block-cream: #f4ecd6;
+    --color-block-pink: #efd4d4;
+    --color-block-mint: #c8e6cd;
+    --color-block-coral: #f3c9b6;
+    --color-block-navy: #1f1d3d;
+
+    --color-accent-magenta: #ff3d8b;
+    --color-semantic-success: #1ea64a;
+    --color-overlay-scrim: rgba(0, 0, 0, 0.60);
+    
+    --color-appetite-orange: #e85d2f;
+
+    --color-accent: #000000;
+    --color-accent-content: #000000;
+    --color-accent-foreground: #ffffff;
+
+    --color-primary: #000000;
+    --color-on-primary: #ffffff;
+
+    --radius-xs: 2px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --radius-pill: 50px;
+    --radius-full: 9999px;
+
+    --spacing-hair: 1px;
+    --spacing-xxs: 4px;
+    --spacing-xs: 8px;
+    --spacing-sm: 12px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-xxl: 48px;
+    --spacing-section: 96px;
+}
+
+[data-flux-field]:not(ui-radio, ui-checkbox) {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply !mb-0 !leading-tight;
+}
+
+input:focus[data-flux-control],
+textarea:focus[data-flux-control],
+select:focus[data-flux-control] {
+    @apply outline-hidden ring-2 ring-ink ring-offset-2 ring-offset-canvas;
+}
+
+/* Force light mode for Sajian POS - override dark mode styles */
+.dark {
+    color-scheme: light !important;
+}
+
+.dark [data-flux-label],
+.dark .text-ink {
+    color: #000000 !important;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .print-area,
+    .print-area * {
+        visibility: visible;
+    }
+    .print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    .no-print {
+        display: none !important;
+    }
+}
