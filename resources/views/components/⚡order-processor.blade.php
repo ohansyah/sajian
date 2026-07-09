@@ -3,6 +3,7 @@
 use App\Models\Order;
 use App\Models\Product;
 use Flux\Flux;
+use Kstmostofa\LaravelWhatsApp\Facades\WhatsApp;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -47,6 +48,28 @@ new class extends Component {
         $order->update(['order_status' => $status]);
 
         $labels = ['waiting' => 'Menunggu', 'processing' => 'Diproses', 'success' => 'Selesai', 'cancelled' => 'Dibatalkan'];
+
+        $phone = $order->customer->phone;
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        }
+
+        $trackingUrl = route('order.status', $order->invoice);
+        $label = $labels[$status];
+
+        $message = "Halo {$order->customer->name},\n\n"
+            . "Pesanan Anda telah diperbarui!\n\n"
+            . "ID Pesanan: {$order->invoice}\n"
+            . "Status: {$label}\n\n"
+            . "Lacak pesanan Anda di sini:\n{$trackingUrl}";
+
+        try {
+            $session = config('laravel-whatsapp.web.default_session', 'main');
+            WhatsApp::web($session)->messages()->sendText($phone . '@c.us', $message);
+        } catch (\Exception $e) {
+            // Don't fail status update if WhatsApp fails
+        }
+
         Flux::toast(variant: 'success', text: 'Status diubah menjadi: ' . $labels[$status]);
     }
 

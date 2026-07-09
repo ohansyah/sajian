@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
 use Flux\Flux;
+use Kstmostofa\LaravelWhatsApp\Facades\WhatsApp;
 use Livewire\Component;
 
 new class extends Component {
@@ -214,6 +215,26 @@ new class extends Component {
 
             Product::find($item['id'])->decrement('stock', $item['qty']);
             Product::find($item['id'])->decrement('daily_stock', $item['qty']);
+        }
+
+        $phone = $customer->phone;
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        }
+
+        $trackingUrl = route('order.status', $order->invoice);
+
+        $message = "Halo {$customer->name},\n\n"
+            . "Pesanan Anda telah diterima!\n\n"
+            . "ID Pesanan: {$order->invoice}\n"
+            . "Status: Menunggu\n\n"
+            . "Lacak pesanan Anda di sini:\n{$trackingUrl}";
+
+        try {
+            $session = config('laravel-whatsapp.web.default_session', 'main');
+            WhatsApp::web($session)->messages()->sendText($phone . '@c.us', $message);
+        } catch (\Exception $e) {
+            // Don't fail order if WhatsApp fails
         }
 
         $this->orderInvoice = $order->invoice;
