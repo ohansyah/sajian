@@ -16,6 +16,7 @@ Single-user system (owner-operated).
 | Online payment flow | COD / Manual confirmation | MVP simplicity, no gateway overhead |
 | Printing | Browser window.print() | Zero setup, works everywhere |
 | WhatsApp notification | Deferred to Phase 2 | Reduces MVP scope |
+| WhatsApp session name | Configurable via env | `WHATSAPP_WEB_DEFAULT_SESSION` defaults to 'main' |
 | UI Kit | Flux 2 (over DaisyUI) | Already installed, native Livewire integration |
 | Online ordering audience | Public customer self-service | Core feature |
 | Enum types | VARCHAR + model validation | More flexible than native PG enums |
@@ -125,6 +126,23 @@ Admin (auth-protected)
   GET   /admin/orders             Order processing
   GET   /admin/history            Transaction history
   GET   /admin/reports            Reports dashboard
+
+Settings (auth-protected)
+  GET   /settings                 Redirect to profile
+  GET   /settings/profile         Profile settings
+  GET   /settings/whatsapp        WhatsApp settings (link to /whatsapp)
+  GET   /settings/appearance      Appearance settings (verified)
+  GET   /settings/security        Security settings (verified + password confirm)
+
+WhatsApp (auth + web middleware)
+  GET   /whatsapp                 WhatsApp dashboard
+  GET   /whatsapp/sessions        Session management
+  GET   /whatsapp/compose         Compose messages
+  GET   /whatsapp/chats           Chat history
+  GET   /whatsapp/groups          Groups
+  GET   /whatsapp/contacts        Contacts
+  GET   /whatsapp/webhooks        Webhooks log
+  GET   /whatsapp/status          Status
 ```
 
 ## Livewire Components
@@ -138,6 +156,7 @@ Admin (auth-protected)
 | OrderTracker | Public order status tracking | `/order/{id}/status` |
 | HistoryList | Filterable transaction history | `admin/history` |
 | ReportView | Date range filter, revenue/profit summary | `admin/reports` |
+| WhatsAppSettings | Link to WhatsApp dashboard | `settings/whatsapp` |
 
 ## Model Relationships
 
@@ -168,7 +187,7 @@ Product → hasMany → OrderDetail
 13. Print CSS
 
 ## Phase 2 Backlog
-- WhatsApp notifications (owner + buyer)
+- ~~WhatsApp notifications (owner + buyer)~~ ✅ Implemented: online order creation + status update notifications
 - Charts and graphs for reports
 - Voucher / promo code system
 - Customer loyalty tracking
@@ -207,6 +226,17 @@ DB_PASSWORD=sajian
 ```
 
 ## Changelog
+
+### 2026-07-09
+- **WhatsApp Notifications**: Customer receives WhatsApp message on order creation and status updates
+  - Phone format: converts `0812...` → `62812...` (Indonesian)
+  - Uses web sidecar backend, configurable session via `WHATSAPP_WEB_DEFAULT_SESSION`
+  - Tracking link included in message: `/order/{invoice}/status`
+  - Graceful error handling: order still succeeds if WhatsApp fails
+- **WhatsApp Settings Page**: Added `/settings/whatsapp` route with link to dashboard
+- **Theme Switcher Removed**: WhatsApp UI forced to light mode only
+- **QR Dialog Widened**: Modal changed from `max-w-md` to `max-w-2xl` for better QR scanning
+- **Auth Middleware**: Added `auth` middleware to WhatsApp UI routes via config
 
 ### 2026-07-08
 - **Online Menu Rebuild**: Complete redesign of `/` route as kiosk-style self-order interface
