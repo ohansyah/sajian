@@ -103,6 +103,7 @@ return [
         'host' => env('WHATSAPP_WEB_HOST', '127.0.0.1'),
         'port' => (int) env('WHATSAPP_WEB_PORT', 3000),
         'token' => env('WHATSAPP_WEB_TOKEN'),
+        'default_session' => env('WHATSAPP_WEB_DEFAULT_SESSION', 'main'),
         'timeout' => (int) env('WHATSAPP_WEB_TIMEOUT', 60),
 
         'sidecar' => [
