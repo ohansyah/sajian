@@ -92,7 +92,7 @@ new class extends Component {
             </div>
 
             <div class="text-[16px] text-ink/60 break-all text-center">
-                Pelanggan: {{ $this->maskName($order->customer->name) }} ({{ $this->maskPhone($order->customer->phone) }})
+                Pelanggan: {{ $this->maskName($order->customer?->name ?? null) }} ({{ $this->maskPhone($order->customer?->phone ?? null) }})
             </div>
         </div>
     @endif

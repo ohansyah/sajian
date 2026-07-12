@@ -49,6 +49,10 @@ new class extends Component {
 
         $labels = ['waiting' => 'Menunggu', 'processing' => 'Diproses', 'success' => 'Selesai', 'cancelled' => 'Dibatalkan'];
 
+        if (!$order->customer) {
+            return;
+        }
+
         $phone = $order->customer->phone;
         if (str_starts_with($phone, '0')) {
             $phone = '62' . substr($phone, 1);
@@ -56,8 +60,9 @@ new class extends Component {
 
         $trackingUrl = route('order.status', $order->invoice);
         $label = $labels[$status];
+        $customerName = $order->customer?->name ?? 'Pelanggan';
 
-        $message = "Halo {$order->customer->name},\n\n"
+        $message = "Halo {$customerName},\n\n"
             . "Pesanan Anda telah diperbarui!\n\n"
             . "ID Pesanan: {$order->invoice}\n"
             . "Status: {$label}\n\n"
@@ -132,8 +137,8 @@ new class extends Component {
                     <tr class="hover:bg-surface-soft">
                         <td class="p-3 font-mono text-sm text-ink">{{ $order->invoice }}</td>
                         <td class="p-3">
-                            <div class="text-ink">{{ $order->customer->name }}</div>
-                            <div class="text-xs text-ink/60">{{ $order->customer->phone }}</div>
+                            <div class="text-ink">{{ $order->customer?->name ?? null }}</div>
+                            <div class="text-xs text-ink/60">{{ $order->customer?->phone ?? null }}</div>
                         </td>
                         <td class="p-3 text-sm text-ink">
                             @foreach ($order->orderDetails as $detail)

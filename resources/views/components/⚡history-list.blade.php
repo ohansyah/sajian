@@ -104,8 +104,8 @@ new class extends Component {
                         <td class="p-3 font-mono text-sm text-ink">{{ $order->invoice }}</td>
                         <td class="p-3 text-sm text-ink">{{ $order->created_at->format('d/m/Y H:i') }}</td>
                         <td class="p-3">
-                            <div class="text-ink">{{ $order->customer->name }}</div>
-                            <div class="text-xs text-ink/60">{{ $order->customer->phone }}</div>
+                            <div class="text-ink">{{ $order->customer?->name ?? null }}</div>
+                            <div class="text-xs text-ink/60">{{ $order->customer?->phone ?? null }}</div>
                         </td>
                         <td class="p-3">
                             <flux:badge color="{{ $order->type === 'online' ? 'blue' : 'green' }}">
@@ -156,7 +156,7 @@ new class extends Component {
                     </div>
                     <div class="flex justify-between">
                         <span class="font-[320]">Pelanggan</span>
-                        <span>{{ $showOrder->customer->name }} ({{ $showOrder->customer->phone }})</span>
+                        <span>{{ $showOrder->customer?->name ?? null }} ({{ $showOrder->customer?->phone ?? null }})</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="font-[320]">Tipe</span>
