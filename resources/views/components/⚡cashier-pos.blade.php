@@ -104,6 +104,11 @@ new class extends Component {
         $this->changeAmount = max(0, $value - $this->finalTotal);
     }
 
+    public function updatedDiscount($value): void
+    {
+        $this->discount = min((int) preg_replace('/[^0-9]/', '', $value), $this->total);
+    }
+
     public function checkout(): void
     {
         if (empty($this->cart)) {
@@ -241,15 +246,18 @@ new class extends Component {
                     <div class="mb-4 space-y-2">
                         @foreach ($cart as $productId => $item)
                             <div class="flex items-center gap-3 rounded-[12px] bg-surface-soft p-3">
-                                <div class="min-w-0 flex-1">
+                                <div class="min-w-0 flex-[2]">
                                     <div class="text-[16px] font-[480] text-ink truncate">{{ $item['name'] }}</div>
                                     <div class="text-[14px] text-ink/60">Rp {{ number_format($item['price']) }} &times; {{ $item['qty'] }}</div>
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    <flux:input type="number" wire:model.live="cart.{{ $productId }}.qty"
-                                        wire:change="updateQty({{ $productId }}, $event.target.value)"
-                                        class="w-16" min="1" size="sm" />
-                                    <flux:button size="sm" variant="ghost" wire:click="removeFromCart({{ $productId }})" icon="x-mark" />
+                                <div class="flex flex-[1] items-center justify-end gap-1.5">
+                                    <flux:button size="sm" variant="ghost" wire:click="updateQty({{ $productId }}, {{ $item['qty'] - 1 }})">
+                                        &minus;
+                                    </flux:button>
+                                    <span class="min-w-[24px] text-center text-[14px] font-[540] text-ink">{{ $item['qty'] }}</span>
+                                    <flux:button size="sm" variant="ghost" wire:click="updateQty({{ $productId }}, {{ $item['qty'] + 1 }})">
+                                        +
+                                    </flux:button>
                                 </div>
                             </div>
                         @endforeach
@@ -260,9 +268,11 @@ new class extends Component {
                             <span>Subtotal</span>
                             <span>Rp {{ number_format($this->total) }}</span>
                         </div>
-                        <div class="flex items-center justify-between text-ink">
-                            <span>Diskon</span>
-                            <flux:input type="number" wire:model.live="discount" class="w-32" size="sm" min="0" />
+                        <div class="flex items-center text-ink">
+                            <span class="flex-[1]">Diskon</span>
+                            <flux:input type="text" inputmode="numeric" wire:model.live="discount"
+                                class="flex-[1]" class:input="text-right" placeholder="0"
+                                x-on:input="$el.value = $el.value.replace(/[^0-9]/g, '')" />
                         </div>
                         <div class="flex justify-between border-t border-hairline pt-2 font-[700] text-[18px] text-ink">
                             <span>Total</span>
@@ -306,7 +316,7 @@ new class extends Component {
                 </div>
 
                 <flux:button variant="primary" class="mt-4 w-full rounded-[50px]!" wire:click="checkout">
-                    Bayar &mdash; Rp {{ number_format($this->finalTotal) }}
+                    Rp {{ number_format($this->finalTotal) }}
                 </flux:button>
             @endif
         @endif
