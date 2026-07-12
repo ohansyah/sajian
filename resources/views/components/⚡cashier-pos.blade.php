@@ -12,8 +12,8 @@ new class extends Component {
     public array $cart = [];
     public string $customerName = '';
     public string $customerPhone = '';
-    public int $discount = 0;
-    public int $cashAmount = 0;
+    public $discount = 0;
+    public $cashAmount = 0;
     public bool $checkoutComplete = false;
     public ?Order $completedOrder = null;
     public int $changeAmount = 0;
@@ -99,9 +99,10 @@ new class extends Component {
         $this->cashAmount = $amount;
     }
 
-    public function updatedCashAmount(int $value): void
+    public function updatedCashAmount($value): void
     {
-        $this->changeAmount = max(0, $value - $this->finalTotal);
+        $this->cashAmount = (int) preg_replace('/[^0-9]/', '', $value);
+        $this->changeAmount = max(0, $this->cashAmount - $this->finalTotal);
     }
 
     public function updatedDiscount($value): void
@@ -117,21 +118,25 @@ new class extends Component {
         }
 
         $this->validate([
-            'customerName' => 'required|string|max:255',
-            'customerPhone' => 'required|string|min:10|max:20',
+            'customerName' => 'nullable|string|max:255',
+            'customerPhone' => 'nullable|string|min:10|max:20',
             'discount' => 'integer|min:0|max:' . $this->total,
             'cashAmount' => 'required|integer|min:' . $this->finalTotal,
         ]);
 
-        $customer = Customer::firstOrCreate(
-            ['phone' => $this->customerPhone],
-            ['name' => $this->customerName],
-        );
+        $customerId = null;
+        if ($this->customerPhone) {
+            $customer = Customer::firstOrCreate(
+                ['phone' => $this->customerPhone],
+                ['name' => $this->customerName],
+            );
+            $customerId = $customer->id;
+        }
 
         $order = Order::create([
             'invoice' => Order::generateInvoice(),
             'user_id' => auth()->id(),
-            'customer_id' => $customer->id,
+            'customer_id' => $customerId,
             'type' => 'onsite',
             'initial_price' => $this->total,
             'discount' => $this->discount,
@@ -182,7 +187,7 @@ new class extends Component {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             @foreach ($this->products as $product)
                 <button wire:click="addToCart({{ $product->id }})"
-                    class="group cursor-pointer overflow-hidden rounded-[24px] text-left transition active:scale-[0.98] border border-hairline bg-canvas hover:border-ink/20">
+                    class="group cursor-pointer overflow-hidden rounded-[24px] text-left transition active:scale-[0.98] border {{ isset($cart[$product->id]) ? 'border-2 border-appetite-orange' : 'border-hairline hover:border-ink/30' }} bg-canvas">
                     <div class="relative w-full">
                         @if ($product->image)
                             <img src="{{ asset('storage/' . $product->image) }}" class="aspect-square w-full object-cover" loading="lazy" />
@@ -293,7 +298,10 @@ new class extends Component {
 
                 <div class="mt-4 rounded-[24px] border border-hairline bg-canvas p-4">
                     <flux:heading size="base" class="mb-3 text-ink">Kalkulator Tunai</flux:heading>
-                    <flux:input type="number" wire:model.live="cashAmount" label="Uang Tunai Diterima" />
+                    <flux:input type="text" inputmode="numeric" wire:model.live="cashAmount"
+                        label="Uang Tunai Diterima"
+                        class:input="text-right font-bold text-lg"
+                        x-on:input="$el.value = $el.value.replace(/[^0-9]/g, '')" />
                     <div class="mt-3 grid grid-cols-3 gap-2">
                         @php $denominations = [10000, 20000, 50000, 100000, 200000]; @endphp
                         @foreach ($denominations as $nominal)
