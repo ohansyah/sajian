@@ -168,7 +168,7 @@ new class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col lg:flex-row h-full gap-6">
+<div class="flex flex-row h-full gap-6">
     <div class="flex-1">
         <div class="mb-6">
             <p class="font-mono text-[18px] font-[400] uppercase leading-[1.30] tracking-[0.54px] text-ink">
@@ -179,7 +179,7 @@ new class extends Component {
 
         <flux:input wire:model.live.debounce.200ms="search" placeholder="Cari menu..." class="mb-4" />
 
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             @foreach ($this->products as $product)
                 <button wire:click="addToCart({{ $product->id }})"
                     class="group cursor-pointer overflow-hidden rounded-[24px] text-left transition active:scale-[0.98] border border-hairline bg-canvas hover:border-ink/20">
@@ -204,7 +204,7 @@ new class extends Component {
         </div>
     </div>
 
-    <div class="w-full lg:w-[480px] shrink-0">
+    <div class="w-full max-w-[360px] shrink-0">
         @if ($checkoutComplete)
             <div class="rounded-[24px] bg-block-mint p-6">
                 <flux:heading size="lg" class="mb-2 text-ink">Pesanan Selesai</flux:heading>
