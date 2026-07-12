@@ -11,6 +11,10 @@ Route::get('/order/{id}/status', function (string $id) {
 })->name('order.status');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::view('admin/onboarding', 'admin.onboarding')->name('admin.onboarding');
+});
+
+Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::view('admin/menu', 'admin.menu')->name('admin.menu');
     Route::view('admin/categories', 'admin.categories')->name('admin.categories');

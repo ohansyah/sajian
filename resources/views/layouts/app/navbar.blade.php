@@ -1,3 +1,8 @@
+@php
+    $storeName = \App\Models\GeneralSetting::get('store_name', 'Sajian');
+    $storeLogo = \App\Models\GeneralSetting::get('store_logo');
+@endphp
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -7,10 +12,14 @@
         <header class="sticky top-0 z-40 border-b border-hairline bg-canvas">
             <div class="flex h-16 items-center gap-6 px-4 lg:px-6">
                 <a href="{{ route('dashboard') }}" class="flex shrink-0 items-center gap-2.5" wire:navigate>
-                    <span class="flex size-8 items-center justify-center rounded-md bg-accent text-accent-foreground">
-                        <x-app-logo-icon class="size-5 fill-current text-white" />
-                    </span>
-                    <span class="text-[18px] font-[540] tracking-[-0.18px] text-ink">Sajian</span>
+                    @if ($storeLogo)
+                        <img src="{{ asset('storage/' . $storeLogo) }}" class="size-8 rounded-md object-cover" alt="{{ $storeName }}" />
+                    @else
+                        <span class="flex size-8 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                            <x-app-logo-icon class="size-5 fill-current text-white" />
+                        </span>
+                    @endif
+                    <span class="text-[18px] font-[540] tracking-[-0.18px] text-appetite-orange">{{ $storeName }}</span>
                 </a>
 
                 <flux:navbar class="hidden lg:flex">

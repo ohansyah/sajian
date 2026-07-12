@@ -22,7 +22,7 @@ new class extends Component {
     }
 }; ?>
 
-<flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
+<flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-2xl">
     <form method="POST" wire:submit="deleteUser" class="space-y-6">
         <div>
             <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>

@@ -2,7 +2,6 @@
 
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -132,7 +131,7 @@ it('adds product to cart', function () {
         ->call('openDetail', $this->product->id)
         ->call('addToCart')
         ->assertSet('selectedProduct', null)
-        ->assertSet('cart.' . $this->product->id . '.qty', 1)
+        ->assertSet('cart.'.$this->product->id.'.qty', 1)
         ->assertSet('cartCount', 1);
 });
 
@@ -143,7 +142,7 @@ it('adds product to cart with custom quantity', function () {
         ->call('incrementDetailQty')
         ->assertSet('detailQty', 3)
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 3)
+        ->assertSet('cart.'.$this->product->id.'.qty', 3)
         ->assertSet('cartCount', 3);
 });
 
@@ -151,22 +150,22 @@ it('updates quantity when adding existing product to cart', function () {
     Livewire::test('online-menu')
         ->call('openDetail', $this->product->id)
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 1)
+        ->assertSet('cart.'.$this->product->id.'.qty', 1)
         ->call('openDetail', $this->product->id)
         ->assertSet('detailQty', 1)
         ->call('incrementDetailQty')
         ->assertSet('detailQty', 2)
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 2);
+        ->assertSet('cart.'.$this->product->id.'.qty', 2);
 });
 
 it('increments cart item quantity', function () {
     Livewire::test('online-menu')
         ->call('openDetail', $this->product->id)
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 1)
+        ->assertSet('cart.'.$this->product->id.'.qty', 1)
         ->call('incrementCartItem', $this->product->id)
-        ->assertSet('cart.' . $this->product->id . '.qty', 2)
+        ->assertSet('cart.'.$this->product->id.'.qty', 2)
         ->assertSet('cartCount', 2);
 });
 
@@ -175,16 +174,16 @@ it('decrements cart item quantity', function () {
         ->call('openDetail', $this->product->id)
         ->call('incrementDetailQty')
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 2)
+        ->assertSet('cart.'.$this->product->id.'.qty', 2)
         ->call('decrementCartItem', $this->product->id)
-        ->assertSet('cart.' . $this->product->id . '.qty', 1);
+        ->assertSet('cart.'.$this->product->id.'.qty', 1);
 });
 
 it('removes item when decrementing to zero', function () {
     Livewire::test('online-menu')
         ->call('openDetail', $this->product->id)
         ->call('addToCart')
-        ->assertSet('cart.' . $this->product->id . '.qty', 1)
+        ->assertSet('cart.'.$this->product->id.'.qty', 1)
         ->call('decrementCartItem', $this->product->id)
         ->assertSet('cart', []);
 });
@@ -237,7 +236,7 @@ it('prevents adding more than stock', function () {
         ->call('incrementDetailQty')
         ->assertSet('detailQty', 2)
         ->call('addToCart')
-        ->assertSet('cart.' . $lowStockProduct->id . '.qty', 2);
+        ->assertSet('cart.'.$lowStockProduct->id.'.qty', 2);
 });
 
 it('toggles cart modal', function () {
