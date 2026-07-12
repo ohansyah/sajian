@@ -20,11 +20,12 @@ class DatabaseSeeder extends Seeder
         ]);
 
         GeneralSetting::set('store_name', 'Sajian');
-        GeneralSetting::set('store_tagline', '');
-        GeneralSetting::set('store_address', '');
-        GeneralSetting::set('store_phone', '');
-        GeneralSetting::set('store_logo', '');
-        GeneralSetting::set('whatsapp_number', '');
+        GeneralSetting::set('store_tagline', null);
+        GeneralSetting::set('store_address', null);
+        GeneralSetting::set('store_phone', null);
+        GeneralSetting::set('store_logo', null);
+        GeneralSetting::set('whatsapp_number', null);
+        GeneralSetting::set('on_boarding', null);
 
         $this->call([
             CategorySeeder::class,
