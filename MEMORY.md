@@ -66,15 +66,15 @@ Single-user system (owner-operated).
 |---|---|---|
 | id | Unsigned Big Integer | PK |
 | invoice | Varchar | Unique |
-| user_id | Unsigned Big Integer | FK → users |
-| customer_id | Unsigned Big Integer | FK → customers |
+| user_id | Unsigned Big Integer (nullable) | FK → users |
+| customer_id | Unsigned Big Integer (nullable) | FK → customers |
 | type | Varchar(10) [onsite\|online] | Index |
 | initial_price | Unsigned Integer | — |
 | discount | Unsigned Integer | — |
 | final_price | Unsigned Integer | — |
 | payment_status | Varchar(20) [pending\|paid\|failed\|refunded] | Index |
 | order_status | Varchar(20) [waiting\|processing\|success\|cancelled] | Index |
-| payment_method | Varchar(10) [cash\|transfer] | — |
+| payment_method | Varchar(10) [cash\|transfer] (nullable) | — |
 | created_at | Timestamp | — |
 | updated_at | Timestamp | — |
 
@@ -226,6 +226,11 @@ DB_PASSWORD=sajian
 ```
 
 ## Changelog
+
+### 2026-07-12
+- **Order without customer data**: `customer_id` column made nullable on orders table, allowing orders to be created without requiring customer information
+- **Input sanitization**: Discount and payment amount inputs now sanitized to prevent invalid values
+- **Cart UI fixes**: Resolved cart breakpoint and card section styling issues
 
 ### 2026-07-09
 - **WhatsApp Notifications**: Customer receives WhatsApp message on order creation and status updates
