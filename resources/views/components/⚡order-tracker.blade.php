@@ -12,6 +12,12 @@ new class extends Component {
     public function mount(?string $id = null): void
     {
         $this->invoice = $id ?? '';
+
+        $customer = json_decode((string) request()->cookie('sajian_customer', ''), true);
+
+        if (is_array($customer) && ($customer['phone'] ?? null) !== null) {
+            $this->phone = (string) $customer['phone'];
+        }
     }
 
     public function check(): void
@@ -36,6 +42,26 @@ new class extends Component {
         } else {
             $this->notFound = true;
         }
+    }
+
+    public function selectOrder(string $invoice): void
+    {
+        $this->invoice = $invoice;
+        $this->check();
+    }
+
+    public function getRecentOrdersProperty()
+    {
+        if ($this->phone === '') {
+            return collect();
+        }
+
+        return Order::whereHas('customer', fn ($q) => $q->whereIn('phone', $this->normalizePhones($this->phone)))
+            ->where('created_at', '>=', now()->subDays(7))
+            ->with('customer')
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
     }
 
     protected function normalizePhones(string $phone): array
@@ -73,14 +99,8 @@ new class extends Component {
 }; ?>
 
 <div>
-    <form wire:submit="check" class="space-y-4">
-        <flux:input wire:model="invoice" placeholder="Nomor invoice Anda" />
-        <flux:input wire:model="phone" type="tel" placeholder="Nomor HP / WA yang terdaftar" />
-        <flux:button variant="primary" type="submit" class="w-full rounded-[50px]!">Cek Status</flux:button>
-    </form>
-
     @if ($order)
-        <div class="mt-8 max-w-2xl mx-auto rounded-[24px] border border-hairline bg-block-mint p-8 sm:p-12 text-left overflow-hidden">
+        <div class="my-8 max-w-2xl mx-auto rounded-[24px] border border-hairline bg-block-mint p-8 sm:p-12 text-left overflow-hidden">
             <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-appetite-orange/20 text-appetite-orange">
                 <svg class="h-10 w-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </div>
@@ -118,8 +138,40 @@ new class extends Component {
     @endif
 
     @if ($notFound)
-        <div class="mt-8 rounded-[24px] border border-hairline bg-surface-soft p-4 text-ink">
+        <div class="my-8 rounded-[24px] border border-hairline bg-surface-soft p-4 text-ink">
             Pesanan tidak ditemukan. Pastikan nomor invoice dan nomor HP benar, dan pesanan dibuat dalam 7 hari terakhir.
+        </div>
+    @endif
+
+    <form wire:submit="check" class="space-y-4">
+        <flux:input wire:model="invoice" placeholder="Nomor invoice Anda" />
+        <div>
+            <flux:input wire:model.live.debounce.500ms="phone" type="tel" :disabled="$this->phone !== ''" placeholder="Nomor HP / WA yang terdaftar" />
+            @if ($this->phone !== '')
+                <p class="mt-2 text-[14px] text-ink/60">Nomor HP diambil dari profil Anda.</p>
+            @endif
+        </div>
+        <flux:button variant="primary" type="submit" class="w-full rounded-[50px]!">Cek Status</flux:button>
+    </form>
+
+    @if ($this->recentOrders->isNotEmpty())
+        <div class="mt-16">
+            <h2 class="mb-3 text-[20px] font-[540] tracking-[-0.10px] text-ink">Pesanan Terakhir Anda</h2>
+            <div class="space-y-3">
+                @foreach ($this->recentOrders as $recent)
+                    <button wire:click="selectOrder('{{ $recent->invoice }}')"
+                        class="flex w-full items-center justify-between gap-4 rounded-[24px] border border-hairline bg-canvas p-4 text-left transition hover:bg-surface-soft active:scale-[0.98]">
+                        <div class="min-w-0">
+                            <div class="font-mono text-[18px] font-[700] text-ink">{{ $recent->invoice }}</div>
+                            <div class="text-[14px] text-ink/60">{{ $recent->created_at->format('d M Y, H:i') }}</div>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <div class="text-[18px] font-[700] text-ink">Rp {{ number_format($recent->final_price) }}</div>
+                            <div class="text-[14px] font-[480] text-appetite-orange">{{ $recent->order_status }}</div>
+                        </div>
+                    </button>
+                @endforeach
+            </div>
         </div>
     @endif
 </div>

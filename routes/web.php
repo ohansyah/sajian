@@ -6,6 +6,10 @@ Route::get('/', function () {
     return view('online-menu');
 })->name('home');
 
+Route::get('/order/status', function () {
+    return view('order-status', ['invoice' => null]);
+})->name('order.track');
+
 Route::get('/order/{id}/status', function (string $id) {
     return view('order-status', ['invoice' => $id]);
 })->name('order.status');

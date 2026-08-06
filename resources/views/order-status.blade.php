@@ -10,6 +10,13 @@
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
     <main class="mx-auto max-w-2xl px-4 py-12">
+        <div class="mb-12 text-left">
+            <a href="{{ route('home') }}"
+                class="inline-flex items-center gap-2 rounded-[50px] border border-hairline bg-canvas px-6 py-3 text-[18px] font-[480] text-ink transition hover:bg-surface-soft active:scale-[0.98]">
+                <svg class="h-5 w-5 text-appetite-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                {{ __('Kembali') }}
+            </a>
+        </div>
         <div class="mb-8 text-center">
             <h1 class="text-[26px] font-[540] leading-[1.35] tracking-[-0.26px] text-ink">
                 {{ __('Cek Status Pesanan') }}

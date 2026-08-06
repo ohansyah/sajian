@@ -23,6 +23,7 @@ new class extends Component {
     public string $step = 'browse';
     public ?string $orderInvoice = null;
     public bool $showCart = false;
+    public bool $showUserMenu = false;
 
     public function mount(): void
     {
@@ -330,9 +331,35 @@ new class extends Component {
         $this->forgetCartCookie();
         $this->step = 'browse';
     }
+
+    public function toggleUserMenu(): void
+    {
+        $this->showUserMenu = ! $this->showUserMenu;
+    }
+
+    public function closeUserMenu(): void
+    {
+        $this->showUserMenu = false;
+    }
+
+    public function saveUserProfile(): void
+    {
+        $this->validate([
+            'customerName' => 'required|string|min:1|max:255',
+            'customerPhone' => 'required|string|min:10|max:20',
+        ]);
+
+        Cookie::queue('sajian_customer', json_encode([
+            'name' => $this->customerName,
+            'phone' => $this->customerPhone,
+        ]), 60 * 24 * 7);
+
+        $this->showUserMenu = false;
+        Flux::toast(variant: 'success', text: 'Data profil diperbarui!');
+    }
 }; ?>
 
-<div class="flex min-h-screen flex-col bg-canvas" x-on:keydown.escape.window="closeDetail(); closeCart()">
+<div class="flex min-h-screen flex-col bg-canvas" x-on:keydown.escape.window="closeDetail(); closeCart(); closeUserMenu()">
 
     @if ($step === 'welcome')
         <div class="flex flex-1 items-center justify-center p-6">
@@ -402,7 +429,7 @@ new class extends Component {
                     </span>
                 </a>
 
-                <div class="relative hidden flex-1 max-w-2xl md:block">
+                <div class="relative hidden flex-1 md:block">
                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5">
                         <svg class="h-5 w-5 text-appetite-orange/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
                     </div>
@@ -410,15 +437,27 @@ new class extends Component {
                         class="h-[56px] w-full rounded-[50px] border border-hairline bg-surface-soft pl-12 pr-5 text-[18px] font-[320] text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2 focus:ring-offset-canvas" />
                 </div>
 
-                <button wire:click="toggleCart" aria-label="Keranjang"
-                    class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas transition hover:bg-surface-soft active:scale-95">
-                    <svg class="h-6 w-6 text-appetite-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-                    @if ($this->cartCount > 0)
-                        <span class="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-appetite-orange text-[14px] font-[700] text-on-primary">
-                            {{ $this->cartCount }}
-                        </span>
-                    @endif
-                </button>
+                <div class="flex shrink-0 items-center gap-3 md:gap-4">
+                    <button wire:click="toggleUserMenu" aria-label="Profil saya"
+                        class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas transition hover:bg-surface-soft active:scale-95">
+                        <svg class="h-6 w-6 text-appetite-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </button>
+
+                    <a href="{{ route('order.track') }}" aria-label="Lacak Pesanan"
+                        class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas transition hover:bg-surface-soft active:scale-95">
+                        <svg class="h-6 w-6 text-appetite-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    </a>
+
+                    <button wire:click="toggleCart" aria-label="Keranjang"
+                        class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas transition hover:bg-surface-soft active:scale-95">
+                        <svg class="h-6 w-6 text-appetite-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+                        @if ($this->cartCount > 0)
+                            <span class="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-appetite-orange text-[14px] font-[700] text-on-primary">
+                                {{ $this->cartCount }}
+                            </span>
+                        @endif
+                    </button>
+                </div>
             </div>
 
             <div class="border-t border-hairline-soft px-4 pb-3 pt-2 md:hidden">
@@ -633,6 +672,40 @@ new class extends Component {
                     <div class="p-4 pt-0">
                         <flux:button variant="primary" class="w-full text-[20px] font-[480] rounded-[50px]! h-[64px]" wire:click="checkout">
                             PESAN &mdash; Rp {{ number_format($this->total) }}
+                        </flux:button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($showUserMenu)
+            <div class="fixed inset-0 z-50 flex items-end justify-center bg-overlay-scrim backdrop-blur-sm sm:items-center sm:p-4"
+                wire:click.self="closeUserMenu">
+                <div class="w-full max-w-2xl overflow-hidden rounded-t-[24px] bg-canvas sm:max-h-[90vh] sm:rounded-[24px]"
+                    @click.stop="" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
+
+                    <div class="flex items-center justify-between border-b border-hairline p-4">
+                        <h2 class="text-[26px] font-[540] leading-[1.35] tracking-[-0.26px] text-ink">Profil Saya</h2>
+                        <button wire:click="closeUserMenu" aria-label="Tutup profil"
+                            class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-appetite-orange transition hover:bg-hairline active:scale-95">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4 p-4">
+                        <div>
+                            <label class="mb-2 block text-[16px] font-[480] text-ink">Nama</label>
+                            <flux:input wire:model="customerName" placeholder="Nama Anda" class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
+                        </div>
+                        <div>
+                            <label class="mb-2 block text-[16px] font-[480] text-ink">No. HP / WA</label>
+                            <flux:input wire:model="customerPhone" type="tel" placeholder="0812..." class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
+                        </div>
+                    </div>
+
+                    <div class="p-4 pt-0">
+                        <flux:button variant="primary" class="w-full text-[20px] font-[480] rounded-[50px]! h-[64px]" wire:click="saveUserProfile">
+                            SIMPAN PERUBAHAN
                         </flux:button>
                     </div>
                 </div>

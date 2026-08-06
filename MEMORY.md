@@ -111,6 +111,7 @@ Single-user system (owner-operated).
 ```
 Public
   GET   /                         Landing / Online menu (kiosk-style)
+  GET   /order/status             Public order tracker (phone auto-fill + recent orders list)
   GET   /order/{id}/status        Track order status (phone + invoice, < 7 days)
 
 Auth (Fortify)
@@ -153,7 +154,7 @@ WhatsApp (auth + web middleware)
 | CashierPos | Search/add items, cart, discount, cash calculator, checkout | `admin/cashier` |
 | OnlineMenu | Kiosk-style public ordering, cart, checkout | `/` (landing) |
 | OrderProcessor | List pending orders, change status | `admin/orders` |
-| OrderTracker | Public order status tracking | `/order/{id}/status` |
+| OrderTracker | Public order status tracking (phone auto-fill, recent orders list, < 7 days) | `/order/{id}/status` |
 | HistoryList | Filterable transaction history | `admin/history` |
 | ReportView | Date range filter, revenue/profit summary | `admin/reports` |
 | WhatsAppSettings | Link to WhatsApp dashboard | `settings/whatsapp` |
@@ -234,6 +235,13 @@ DB_PASSWORD=sajian
 ## Changelog
 
 ### 2026-08-06
+- **Profil Saya modal width fix**: Container widened from `max-w-md` to `max-w-2xl` (matches cart/product modals).
+- **Tracker phone locked**: `/order/status` phone field is disabled (read-only) when prefilled from the `sajian_customer` cookie; stays editable when no cookie. Hint shown under the field.
+- **Navbar user profile**: Added a person icon button (leftmost of the right icon cluster) opening a "Profil Saya" modal — shows/edits the session name + phone and saves changes back to the `sajian_customer` cookie (`saveUserProfile`). Reuses `customerName`/`customerPhone` so edits propagate to checkout prefill + tracker.
+- **Header layout fix**: Track-order + cart buttons grouped tightly on the right; search bar now fills remaining header space (removed `max-w-2xl` cap).
+- **Order tracker enhancement**: `/order/status` is the dedicated public tracker — phone auto-fills from `sajian_customer` cookie, recent-orders list (matching phone, < 7 days, limit 10) with inline check on tap. Livewire component name `order-tracker`.
+- **Header track-order icon**: Added a clipboard-check icon button beside the cart in the online menu header, linking to `/order/status` (`order.track` route).
+- **Order-status page back button**: Added "Kembali ke Menu" button on the tracking page, linking back to the public homepage.
 - **Welcome gate width fix**: Container widened from `max-w-xl` to `max-w-2xl` (matches confirmation screen; fixes cramped rendering).
 - **Public Customer Onboarding (Feature 9)**: Welcome gate on first visit collects name + phone (required), saved to 7-day `sajian_customer` cookie; returning visitors skip the gate and checkout auto-prefills.
 - **Cookie cart**: Cart persisted to 7-day `sajian_cart` cookie (`{product_id: qty}`), rehydrated from DB on mount (tamper-safe, stock-clamped). Cleared on checkout / new order.

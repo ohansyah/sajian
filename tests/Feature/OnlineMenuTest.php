@@ -548,3 +548,37 @@ it('clears cart and keeps identity on new order', function () {
         ->assertSet('customerName', 'John Doe')
         ->assertSet('customerPhone', '081234567890');
 });
+
+it('toggles user profile modal', function () {
+    Livewire::test('online-menu')
+        ->assertSet('showUserMenu', false)
+        ->call('toggleUserMenu')
+        ->assertSet('showUserMenu', true)
+        ->call('toggleUserMenu')
+        ->assertSet('showUserMenu', false)
+        ->call('toggleUserMenu')
+        ->call('closeUserMenu')
+        ->assertSet('showUserMenu', false);
+});
+
+it('validates user profile on save', function () {
+    onboardedComponent()
+        ->set('customerName', '')
+        ->set('customerPhone', '')
+        ->call('saveUserProfile')
+        ->assertHasErrors(['customerName' => 'required', 'customerPhone' => 'required']);
+});
+
+it('saves user profile changes to cookie', function () {
+    onboardedComponent()
+        ->set('customerName', 'New Name')
+        ->set('customerPhone', '081298765432')
+        ->call('saveUserProfile')
+        ->assertSet('showUserMenu', false)
+        ->assertSet('customerName', 'New Name')
+        ->assertSet('customerPhone', '081298765432');
+
+    $queued = queuedCookie('sajian_customer');
+    $this->assertNotNull($queued);
+    $this->assertSame(['name' => 'New Name', 'phone' => '081298765432'], json_decode($queued->getValue(), true));
+});

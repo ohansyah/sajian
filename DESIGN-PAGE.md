@@ -79,7 +79,7 @@ Kiosk-style self-order interface designed for elderly and children. Large touch 
 - Gap: `gap-3` between logo and name
 
 **Search (center, desktop only):**
-- Width: 100%, max-w-2xl (672px)
+- Width: 100% (flex-1, fills remaining header space)
 - Height: 56px (touch target)
 - Background: `surface-soft`
 - Border: `hairline` (1px)
@@ -89,6 +89,10 @@ Kiosk-style self-order interface designed for elderly and children. Large touch 
 - Text: `text-[18px] font-[320]`
 - Focus: `ring-2 ring-ink ring-offset-2`
 - Case-insensitive: Uses `LOWER(name) LIKE` for database-agnostic case-insensitive search
+
+**Right Icon Cluster (track + cart, aligned right):**
+- Wrapper: `flex shrink-0 items-center gap-3` (mobile) / `gap-4` (desktop)
+- Both buttons flush together at the header's right edge
 
 **Cart Button (right):**
 - Size: 56x56px circle
@@ -101,6 +105,35 @@ Kiosk-style self-order interface designed for elderly and children. Large touch 
 - Badge text: `text-[14px] font-[700]`
 - Hover: `bg-surface-soft`
 - Active: `scale-95`
+
+**Track Order Button (beside cart, left):**
+- Type: `<a>` linking to `order.track` (`/order/status`)
+- Size: 56x56px circle
+- Background: `canvas`
+- Border: `hairline` (1px)
+- Rounded: `rounded-full`
+- Icon: clipboard-check icon, 24px, `appetite-orange`
+- Aria-label: "Lacak Pesanan"
+- Hover: `bg-surface-soft`
+- Active: `scale-95`
+- Grouped with cart button in a right-aligned `flex` cluster (`gap-3` mobile / `gap-4` desktop); search fills the space between logo and cluster
+
+**User Profile Button (leftmost in cluster):**
+- Type: `<button>` toggling `showUserMenu` ("Profil Saya" modal)
+- Size: 56x56px circle
+- Background: `canvas`
+- Border: `hairline` (1px)
+- Rounded: `rounded-full`
+- Icon: person-circle icon, 24px, `appetite-orange`
+- Aria-label: "Profil saya"
+- Hover: `bg-surface-soft`
+- Active: `scale-95`
+
+**Profil Saya Modal:**
+- Overlay + container match the cart modal; `max-w-2xl` (672px)
+- Header: "Profil Saya" title + 40x40px close button (`surface-soft`, X icon, `appetite-orange`)
+- Body: Nama + No. HP / WA fields (same input spec as checkout, `h-[56px] text-ink!`)
+- Footer: full-width `h-[64px]` "SIMPAN PERUBAHAN" pill; saves to `sajian_customer` cookie (7 days)
 
 #### Category Sidebar (desktop, 240px width)
 
@@ -676,6 +709,10 @@ Shown when no `sajian_customer` cookie exists. Data is saved to the cookie; chec
 ## Changelog
 
 ### 2026-08-06
+- **Profil Saya modal width fix**: Container widened from `max-w-md` to `max-w-2xl` (672px) to match the cart/product modals and stop content rendering too small.
+- **User Profile Button + Modal**: Added a person-circle icon button (leftmost of the right cluster) opening a "Profil Saya" modal to view/edit session name + phone and save to the `sajian_customer` cookie.
+- **Header layout fix**: Track-order + cart buttons grouped tightly at the right edge (`flex shrink-0 gap-3 md:gap-4`); search bar fills remaining header space (removed the `max-w-2xl` cap).
+- **Track Order Button**: Added a clipboard-check icon button (56x56px circle, `appetite-orange`) beside the cart button in the header, linking to `/order/status`. Order-status page also gained a "Kembali ke Menu" pill linking back to the homepage.
 - **Welcome Gate width fix**: Container widened from `max-w-xl` (576px) to `max-w-2xl` (672px) to match the confirmation screen and stop content rendering too small/cramped.
 - **Welcome Gate**: First-visit screen collects name + phone (required) before entering the menu; saved to a 7-day `sajian_customer` cookie. Returning visitors skip the gate; checkout auto-prefills from the cookie.
 - **Cookie cart**: Cart persisted to `sajian_cart` cookie (7 days), rehydrated from DB on load (stale/out-of-stock items dropped, qty clamped to stock).

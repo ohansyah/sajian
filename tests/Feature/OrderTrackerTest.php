@@ -58,6 +58,12 @@ it('renders order status page', function () {
         ->assertStatus(200);
 });
 
+it('renders generic tracking page and back to menu button', function () {
+    $this->get('/order/status')
+        ->assertStatus(200)
+        ->assertSee('Kembali');
+});
+
 it('requires both invoice and phone', function () {
     Livewire::test('order-tracker')
         ->call('check')
@@ -104,6 +110,79 @@ it('shows order within 7 days window', function () {
     Livewire::test('order-tracker', ['id' => $this->order->invoice])
         ->set('phone', '081234567890')
         ->call('check')
+        ->assertSet('order.invoice', $this->order->invoice)
+        ->assertSet('notFound', false);
+});
+
+it('prefills phone from customer cookie', function () {
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->assertSet('phone', '081234567890');
+});
+
+it('disables phone input when prefilled from cookie', function () {
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->assertSeeHtml('disabled="disabled"');
+});
+
+it('keeps phone input editable when no cookie', function () {
+    Livewire::test('order-tracker')
+        ->assertSet('phone', '')
+        ->assertDontSeeHtml('disabled="disabled"');
+});
+
+it('lists recent orders for the cookie phone', function () {
+    $otherCustomer = Customer::create(['name' => 'Jane', 'phone' => '081111111111']);
+    $otherOrder = Order::create([
+        'invoice' => Order::generateInvoice(),
+        'customer_id' => $otherCustomer->id,
+        'type' => 'online',
+        'initial_price' => 10000,
+        'discount' => 0,
+        'final_price' => 10000,
+        'payment_status' => 'pending',
+        'order_status' => 'waiting',
+    ]);
+
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->assertSet('recentOrders.0.invoice', $this->order->invoice)
+        ->assertDontSee($otherOrder->invoice);
+});
+
+it('excludes orders older than 7 days from recent list', function () {
+    $this->order->forceFill(['created_at' => now()->subDays(8)])->save();
+
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->assertSet('recentOrders', fn ($orders) => $orders->isEmpty());
+});
+
+it('limits recent orders list to 10', function () {
+    for ($i = 0; $i < 11; $i++) {
+        Order::create([
+            'invoice' => Order::generateInvoice(),
+            'customer_id' => $this->customer->id,
+            'type' => 'online',
+            'initial_price' => 10000,
+            'discount' => 0,
+            'final_price' => 10000,
+            'payment_status' => 'pending',
+            'order_status' => 'waiting',
+        ]);
+    }
+
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->assertSet('recentOrders', fn ($orders) => $orders->count() === 10);
+});
+
+it('selects a recent order and checks it inline', function () {
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('order-tracker')
+        ->call('selectOrder', $this->order->invoice)
+        ->assertSet('invoice', $this->order->invoice)
         ->assertSet('order.invoice', $this->order->invoice)
         ->assertSet('notFound', false);
 });
