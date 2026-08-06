@@ -3,6 +3,7 @@
 use App\Models\Order;
 use App\Models\Product;
 use Flux\Flux;
+use Illuminate\Support\Facades\Log;
 use Kstmostofa\LaravelWhatsApp\Facades\WhatsApp;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -72,7 +73,10 @@ new class extends Component {
             $session = config('laravel-whatsapp.web.default_session', 'main');
             WhatsApp::web($session)->messages()->sendText($phone . '@c.us', $message);
         } catch (\Exception $e) {
-            // Don't fail status update if WhatsApp fails
+            Log::error('WhatsApp notification failed on online order', [
+                'invoice' => $order->invoice,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         Flux::toast(variant: 'success', text: 'Status diubah menjadi: ' . $labels[$status]);

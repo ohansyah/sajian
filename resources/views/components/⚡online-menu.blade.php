@@ -8,6 +8,7 @@ use App\Models\OrderDetail;
 use App\Models\Product;
 use Flux\Flux;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Log;
 use Kstmostofa\LaravelWhatsApp\Facades\WhatsApp;
 use Livewire\Component;
 
@@ -311,7 +312,10 @@ new class extends Component {
             $session = config('laravel-whatsapp.web.default_session', 'main');
             WhatsApp::web($session)->messages()->sendText($phone . '@c.us', $message);
         } catch (\Exception $e) {
-            // Don't fail order if WhatsApp fails
+            Log::error('WhatsApp notification failed on online order', [
+                'invoice' => $order->invoice,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         $this->orderInvoice = $order->invoice;
