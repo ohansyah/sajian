@@ -15,7 +15,7 @@
                 {{ __('Cek Status Pesanan') }}
             </h1>
             <p class="mt-2 text-[18px] font-[320] leading-[1.45] tracking-[-0.26px] text-ink/60">
-                {{ __('Masukkan nomor invoice untuk melihat status pesanan Anda') }}
+                {{ __('Masukkan nomor invoice dan nomor HP yang terdaftar untuk melihat status pesanan Anda (7 hari terakhir)') }}
             </p>
         </div>
         <livewire:order-tracker :id="$invoice ?? null" />

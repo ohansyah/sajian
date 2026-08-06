@@ -427,6 +427,36 @@ Kiosk-style self-order interface designed for elderly and children. Large touch 
 - Text: `text-[20px] font-[480]`
 - Rounded: `rounded-pill` (50px)
 
+#### Welcome Gate (first visit only)
+
+Shown when no `sajian_customer` cookie exists. Data is saved to the cookie; checkout auto-prefills from it.
+
+**Container:**
+- Background: `canvas`
+- Max-width: `max-w-2xl` (672px)
+- Rounded: `rounded-lg` (24px)
+- Border: `hairline` (1px)
+- Background: `block-mint`
+- Padding: `p-8` mobile, `p-12` desktop
+- Centered: `flex flex-1 items-center justify-center p-6`
+
+**Logo Icon:**
+- 80x80px circle, `appetite-orange/20` background
+- Logo image (48px, `rounded-md`) or fallback store initial, `appetite-orange`
+
+**Headline:**
+- Text: `text-[26px] font-[540] leading-[1.35] tracking-[-0.26px]`
+- Copy: "Selamat Datang!" + short intro in `text-[18px] font-[320] text-ink/60`
+
+**Form Fields:**
+- Same as checkout: label `text-[16px] font-[480]`, input `h-[56px] text-[18px] text-ink!`, `gap-4`
+- Nama (required), No. HP / WA (required, min 10)
+
+**Button:**
+- Full width, `h-[64px]`, `rounded-[50px]!`, `text-[20px] font-[480]`
+- Label: "MULAI PESAN"
+- Margin: `mt-6`
+
 ### Layout Specifications
 
 #### Desktop (≥1024px)
@@ -644,6 +674,11 @@ Kiosk-style self-order interface designed for elderly and children. Large touch 
 - [ ] Escape key closes modals
 
 ## Changelog
+
+### 2026-08-06
+- **Welcome Gate width fix**: Container widened from `max-w-xl` (576px) to `max-w-2xl` (672px) to match the confirmation screen and stop content rendering too small/cramped.
+- **Welcome Gate**: First-visit screen collects name + phone (required) before entering the menu; saved to a 7-day `sajian_customer` cookie. Returning visitors skip the gate; checkout auto-prefills from the cookie.
+- **Cookie cart**: Cart persisted to `sajian_cart` cookie (7 days), rehydrated from DB on load (stale/out-of-stock items dropped, qty clamped to stock).
 
 ### 2026-07-08
 - **Initial Release**: Kiosk-style self-order interface

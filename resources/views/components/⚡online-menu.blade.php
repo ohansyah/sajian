@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
 use Flux\Flux;
+use Illuminate\Support\Facades\Cookie;
 use Kstmostofa\LaravelWhatsApp\Facades\WhatsApp;
 use Livewire\Component;
 
@@ -21,6 +22,78 @@ new class extends Component {
     public string $step = 'browse';
     public ?string $orderInvoice = null;
     public bool $showCart = false;
+
+    public function mount(): void
+    {
+        $customer = json_decode((string) request()->cookie('sajian_customer', ''), true);
+
+        if (is_array($customer) && ($customer['phone'] ?? null) !== null) {
+            $this->customerName = (string) ($customer['name'] ?? '');
+            $this->customerPhone = (string) $customer['phone'];
+            $this->step = 'browse';
+        } else {
+            $this->step = 'welcome';
+        }
+
+        $this->hydrateCartFromCookie();
+    }
+
+    public function startShopping(): void
+    {
+        $this->validate([
+            'customerName' => 'required|string|min:1|max:255',
+            'customerPhone' => 'required|string|min:10|max:20',
+        ]);
+
+        Cookie::queue('sajian_customer', json_encode([
+            'name' => $this->customerName,
+            'phone' => $this->customerPhone,
+        ]), 60 * 24 * 7);
+
+        $this->step = 'browse';
+        Flux::toast(variant: 'success', text: 'Selamat datang, '.$this->customerName.'!');
+    }
+
+    protected function hydrateCartFromCookie(): void
+    {
+        $raw = json_decode((string) request()->cookie('sajian_cart', ''), true);
+
+        if (! is_array($raw)) {
+            return;
+        }
+
+        foreach ($raw as $productId => $qty) {
+            $product = Product::query()
+                ->where('id', (int) $productId)
+                ->where('is_active', true)
+                ->where('stock', '>', 0)
+                ->first();
+
+            if (! $product) {
+                continue;
+            }
+
+            $this->cart[$product->id] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
+                'cogs' => $product->cogs,
+                'qty' => min(max((int) $qty, 1), $product->stock),
+            ];
+        }
+    }
+
+    protected function saveCartCookie(): void
+    {
+        $items = collect($this->cart)->map(fn (array $item) => $item['qty']);
+
+        Cookie::queue('sajian_cart', $items->toJson(), 60 * 24 * 7);
+    }
+
+    protected function forgetCartCookie(): void
+    {
+        Cookie::queue(Cookie::forget('sajian_cart'));
+    }
 
     public function getCategoriesProperty()
     {
@@ -130,6 +203,7 @@ new class extends Component {
             'qty' => $this->detailQty,
         ];
 
+        $this->saveCartCookie();
         $this->closeDetail();
         Flux::toast(variant: 'success', text: 'Ditambahkan ke keranjang!');
     }
@@ -149,6 +223,7 @@ new class extends Component {
         }
 
         $this->cart[$productId]['qty']++;
+        $this->saveCartCookie();
     }
 
     public function decrementCartItem(int $productId): void
@@ -159,6 +234,7 @@ new class extends Component {
 
         if ($this->cart[$productId]['qty'] > 1) {
             $this->cart[$productId]['qty']--;
+            $this->saveCartCookie();
         } else {
             $this->removeFromCart($productId);
         }
@@ -167,6 +243,7 @@ new class extends Component {
     public function removeFromCart(int $productId): void
     {
         unset($this->cart[$productId]);
+        $this->saveCartCookie();
 
         if (empty($this->cart)) {
             $this->showCart = false;
@@ -238,20 +315,53 @@ new class extends Component {
         }
 
         $this->orderInvoice = $order->invoice;
+        $this->forgetCartCookie();
         $this->showCart = false;
         $this->step = 'confirmed';
     }
 
     public function newOrder(): void
     {
-        $this->reset(['cart', 'customerName', 'customerPhone', 'orderInvoice', 'search', 'selectedCategory', 'selectedProduct', 'detailQty', 'showCart']);
+        $this->reset(['cart', 'orderInvoice', 'search', 'selectedCategory', 'selectedProduct', 'detailQty', 'showCart']);
+        $this->forgetCartCookie();
         $this->step = 'browse';
     }
 }; ?>
 
 <div class="flex min-h-screen flex-col bg-canvas" x-on:keydown.escape.window="closeDetail(); closeCart()">
 
-    @if ($step === 'confirmed')
+    @if ($step === 'welcome')
+        <div class="flex flex-1 items-center justify-center p-6">
+            <div class="w-full max-w-2xl rounded-[24px] border border-hairline bg-block-mint p-8 text-center sm:p-12">
+                <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-appetite-orange/20 text-appetite-orange">
+                    @if ($this->storeLogo)
+                        <img src="{{ asset('storage/' . $this->storeLogo) }}" alt="{{ $this->storeName }}" class="h-12 w-12 rounded-[8px] object-cover" />
+                    @else
+                        <span class="text-[28px] font-[540] text-appetite-orange">{{ strtoupper(mb_substr($this->storeName, 0, 1)) }}</span>
+                    @endif
+                </div>
+                <h1 class="mb-2 text-[26px] font-[540] leading-[1.35] tracking-[-0.26px] text-ink">Selamat Datang!</h1>
+                <p class="mb-6 text-[18px] font-[320] leading-[1.45] text-ink/60">
+                    Isi data Anda untuk mulai memesan di {{ $this->storeName }}. Data akan tersimpan di perangkat Anda.
+                </p>
+
+                <div class="space-y-4 text-left">
+                    <div>
+                        <label class="mb-2 block text-[16px] font-[480] text-ink">Nama</label>
+                        <flux:input wire:model="customerName" placeholder="Nama Anda" class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-[16px] font-[480] text-ink">No. HP / WA</label>
+                        <flux:input wire:model="customerPhone" placeholder="0812..." class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
+                    </div>
+                </div>
+
+                <flux:button variant="primary" class="mt-6 w-full text-[20px] font-[480] rounded-[50px]! h-[64px]" wire:click="startShopping">
+                    MULAI PESAN
+                </flux:button>
+            </div>
+        </div>
+    @elseif ($step === 'confirmed')
         <div class="flex flex-1 items-center justify-center p-6">
             <div class="w-full max-w-2xl rounded-[24px] border border-hairline bg-block-mint p-8 text-center sm:p-12">
                 <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-appetite-orange/20 text-appetite-orange">

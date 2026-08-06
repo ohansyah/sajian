@@ -111,7 +111,7 @@ Single-user system (owner-operated).
 ```
 Public
   GET   /                         Landing / Online menu (kiosk-style)
-  GET   /order/{id}/status        Track order status
+  GET   /order/{id}/status        Track order status (phone + invoice, < 7 days)
 
 Auth (Fortify)
   GET   /login                    Login form
@@ -157,6 +157,12 @@ WhatsApp (auth + web middleware)
 | HistoryList | Filterable transaction history | `admin/history` |
 | ReportView | Date range filter, revenue/profit summary | `admin/reports` |
 | WhatsAppSettings | Link to WhatsApp dashboard | `settings/whatsapp` |
+
+## Public Client-Side State (Cookies, 7-day lifetime)
+
+- **`sajian_customer`** = `{"name":"...","phone":"..."}` — onboarded public customer profile. Mandatory welcome gate collects name + phone on first visit; checkout auto-prefills from this cookie.
+- **`sajian_cart`** = `{"<product_id>":"<qty>"}` — minimal cart payload. Server **rehydrates** each item from DB on mount (fresh name/price/cogs, drops inactive/out-of-stock, clamps qty to stock). Written on every cart mutation; cleared on checkout success and "Pesan Lagi".
+- No server-side device identity, no migration. Cart scoped per browser; order access via phone + invoice verification (7-day window).
 
 ## Model Relationships
 
@@ -226,6 +232,12 @@ DB_PASSWORD=sajian
 ```
 
 ## Changelog
+
+### 2026-08-06
+- **Welcome gate width fix**: Container widened from `max-w-xl` to `max-w-2xl` (matches confirmation screen; fixes cramped rendering).
+- **Public Customer Onboarding (Feature 9)**: Welcome gate on first visit collects name + phone (required), saved to 7-day `sajian_customer` cookie; returning visitors skip the gate and checkout auto-prefills.
+- **Cookie cart**: Cart persisted to 7-day `sajian_cart` cookie (`{product_id: qty}`), rehydrated from DB on mount (tamper-safe, stock-clamped). Cleared on checkout / new order.
+- **Order tracking**: `/order/{id}/status` now requires phone + invoice and only serves orders created within the last 7 days. No schema changes.
 
 ### 2026-07-12
 - **Order without customer data**: `customer_id` column made nullable on orders table, allowing orders to be created without requiring customer information

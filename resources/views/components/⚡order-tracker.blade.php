@@ -5,17 +5,13 @@ use Livewire\Component;
 
 new class extends Component {
     public string $invoice = '';
+    public string $phone = '';
     public ?Order $order = null;
     public bool $notFound = false;
-    public bool $autoLoaded = false;
 
     public function mount(?string $id = null): void
     {
-        if ($id) {
-            $this->invoice = $id;
-            $this->check();
-            $this->autoLoaded = true;
-        }
+        $this->invoice = $id ?? '';
     }
 
     public function check(): void
@@ -23,7 +19,17 @@ new class extends Component {
         $this->notFound = false;
         $this->order = null;
 
-        $order = Order::where('invoice', $this->invoice)->first();
+        $this->validate([
+            'invoice' => 'required|string|max:50',
+            'phone' => 'required|string|min:10|max:20',
+        ]);
+
+        $phones = $this->normalizePhones($this->phone);
+
+        $order = Order::where('invoice', $this->invoice)
+            ->whereHas('customer', fn ($q) => $q->whereIn('phone', $phones))
+            ->where('created_at', '>=', now()->subDays(7))
+            ->first();
 
         if ($order) {
             $this->order = $order->load('customer', 'orderDetails.product');
@@ -32,13 +38,28 @@ new class extends Component {
         }
     }
 
+    protected function normalizePhones(string $phone): array
+    {
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        if (str_starts_with($digits, '0')) {
+            $phones = [$digits, '62'.substr($digits, 1)];
+        } elseif (str_starts_with($digits, '62')) {
+            $phones = [$digits, '0'.substr($digits, 2)];
+        } else {
+            return [$digits];
+        }
+
+        return array_values(array_unique($phones));
+    }
+
     public function maskName(string $name): string
     {
         $length = mb_strlen($name);
         if ($length <= 2) {
             return $name;
         }
-        return mb_substr($name, 0, 1) . '***' . mb_substr($name, -1);
+        return mb_substr($name, 0, 1).'***'.mb_substr($name, -1);
     }
 
     public function maskPhone(string $phone): string
@@ -47,17 +68,16 @@ new class extends Component {
         if ($length <= 3) {
             return $phone;
         }
-        return '***' . substr($phone, -3);
+        return '***'.substr($phone, -3);
     }
 }; ?>
 
 <div>
-    @unless ($autoLoaded)
-        <form wire:submit="check" class="space-y-4">
-            <flux:input wire:model="invoice" placeholder="Masukkan nomor invoice..." />
-            <flux:button variant="primary" type="submit" class="w-full rounded-[50px]!">Cek Status</flux:button>
-        </form>
-    @endunless
+    <form wire:submit="check" class="space-y-4">
+        <flux:input wire:model="invoice" placeholder="Nomor invoice Anda" />
+        <flux:input wire:model="phone" type="tel" placeholder="Nomor HP / WA yang terdaftar" />
+        <flux:button variant="primary" type="submit" class="w-full rounded-[50px]!">Cek Status</flux:button>
+    </form>
 
     @if ($order)
         <div class="mt-8 max-w-2xl mx-auto rounded-[24px] border border-hairline bg-block-mint p-8 sm:p-12 text-left overflow-hidden">
@@ -99,7 +119,7 @@ new class extends Component {
 
     @if ($notFound)
         <div class="mt-8 rounded-[24px] border border-hairline bg-surface-soft p-4 text-ink">
-            Pesanan tidak ditemukan.
+            Pesanan tidak ditemukan. Pastikan nomor invoice dan nomor HP benar, dan pesanan dibuat dalam 7 hari terakhir.
         </div>
     @endif
 </div>

@@ -4,9 +4,25 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cookie;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+function onboardedComponent(): Testable
+{
+    return Livewire::withCookies([
+        'sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890']),
+    ])->test('online-menu');
+}
+
+function queuedCookie(string $name): ?Symfony\Component\HttpFoundation\Cookie
+{
+    return collect(Cookie::getQueuedCookies())
+        ->filter(fn ($cookie) => $cookie->getName() === $name)
+        ->last();
+}
 
 beforeEach(function () {
     $this->category = Category::create([
@@ -39,7 +55,7 @@ it('loads livewire component', function () {
 });
 
 it('displays products', function () {
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->assertSee('Nasi Goreng')
         ->assertSee('25,000');
 });
@@ -60,7 +76,7 @@ it('filters products by category', function () {
         'category_id' => $otherCategory->id,
     ]);
 
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->assertSee('Nasi Goreng')
         ->assertSee('Es Teh')
         ->set('selectedCategory', $this->category->id)
@@ -79,7 +95,7 @@ it('searches products by name', function () {
         'category_id' => $this->category->id,
     ]);
 
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->assertSee('Nasi Goreng')
         ->assertSee('Mie Goreng')
         ->set('search', 'Nasi')
@@ -98,7 +114,7 @@ it('searches products case-insensitive', function () {
         'category_id' => $this->category->id,
     ]);
 
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->set('search', 'ayam')
         ->assertSee('Ayam Bakar')
         ->set('search', 'AYAM')
@@ -323,7 +339,7 @@ it('reuses existing customer on checkout', function () {
 });
 
 it('prevents checkout with empty cart', function () {
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->set('customerName', 'John Doe')
         ->set('customerPhone', '081234567890')
         ->call('checkout')
@@ -341,8 +357,8 @@ it('resets state on new order', function () {
         ->call('newOrder')
         ->assertSet('step', 'browse')
         ->assertSet('cart', [])
-        ->assertSet('customerName', '')
-        ->assertSet('customerPhone', '')
+        ->assertSet('customerName', 'John Doe')
+        ->assertSet('customerPhone', '081234567890')
         ->assertSet('search', '')
         ->assertSet('selectedCategory', null);
 });
@@ -368,7 +384,7 @@ it('only shows active products with stock', function () {
         'category_id' => $this->category->id,
     ]);
 
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->assertSee('Nasi Goreng')
         ->assertDontSee('Inactive Product')
         ->assertDontSee('Out of Stock Product');
@@ -390,7 +406,7 @@ it('loads categories with product count', function () {
         'category_id' => $category2->id,
     ]);
 
-    Livewire::test('online-menu')
+    onboardedComponent()
         ->assertSee('Makanan')
         ->assertSee('Minuman');
 });
@@ -428,4 +444,107 @@ it('closes cart modal when last item removed', function () {
         ->assertSet('showCart', true)
         ->call('removeFromCart', $this->product->id)
         ->assertSet('showCart', false);
+});
+
+it('shows welcome gate on first visit', function () {
+    Livewire::test('online-menu')
+        ->assertSet('step', 'welcome')
+        ->assertSee('Selamat Datang');
+});
+
+it('validates customer data on welcome', function () {
+    Livewire::test('online-menu')
+        ->call('startShopping')
+        ->assertHasErrors(['customerName' => 'required', 'customerPhone' => 'required']);
+});
+
+it('starts shopping and saves customer cookie', function () {
+    Livewire::test('online-menu')
+        ->set('customerName', 'John Doe')
+        ->set('customerPhone', '081234567890')
+        ->call('startShopping')
+        ->assertSet('step', 'browse')
+        ->assertHasNoErrors();
+
+    $queued = queuedCookie('sajian_customer');
+    $this->assertNotNull($queued);
+    $this->assertSame(['name' => 'John Doe', 'phone' => '081234567890'], json_decode($queued->getValue(), true));
+});
+
+it('skips welcome gate when customer cookie exists', function () {
+    Livewire::withCookies(['sajian_customer' => json_encode(['name' => 'John Doe', 'phone' => '081234567890'])])
+        ->test('online-menu')
+        ->assertSet('step', 'browse')
+        ->assertSet('customerName', 'John Doe')
+        ->assertSet('customerPhone', '081234567890');
+});
+
+it('restores cart from cookie and rehydrates product data', function () {
+    Livewire::withCookies(['sajian_cart' => json_encode([$this->product->id => 2])])
+        ->test('online-menu')
+        ->assertSet('cart.'.$this->product->id.'.qty', 2)
+        ->assertSet('cart.'.$this->product->id.'.name', 'Nasi Goreng')
+        ->assertSet('cart.'.$this->product->id.'.price', 25000);
+});
+
+it('drops inactive or out-of-stock products when restoring cart', function () {
+    $outOfStock = Product::create([
+        'name' => 'Out of Stock Product',
+        'price' => 10000,
+        'cogs' => 5000,
+        'stock' => 0,
+        'daily_stock' => 0,
+        'is_active' => true,
+        'category_id' => $this->category->id,
+    ]);
+
+    Livewire::withCookies(['sajian_cart' => json_encode([$this->product->id => 2, $outOfStock->id => 1])])
+        ->test('online-menu')
+        ->assertSet('cartCount', 2)
+        ->assertSet('cart.'.$this->product->id.'.qty', 2);
+});
+
+it('clamps cart quantity to available stock on restore', function () {
+    Livewire::withCookies(['sajian_cart' => json_encode([$this->product->id => 50])])
+        ->test('online-menu')
+        ->assertSet('cart.'.$this->product->id.'.qty', 10);
+});
+
+it('persists cart changes to cookie', function () {
+    Livewire::test('online-menu')
+        ->call('openDetail', $this->product->id)
+        ->call('addToCart')
+        ->assertSet('cartCount', 1);
+
+    $queued = queuedCookie('sajian_cart');
+    $this->assertNotNull($queued);
+    $this->assertSame([$this->product->id => 1], json_decode($queued->getValue(), true));
+});
+
+it('clears cart cookie after checkout', function () {
+    Livewire::test('online-menu')
+        ->call('openDetail', $this->product->id)
+        ->call('addToCart')
+        ->set('customerName', 'John Doe')
+        ->set('customerPhone', '081234567890')
+        ->call('checkout')
+        ->assertSet('step', 'confirmed');
+
+    $queued = queuedCookie('sajian_cart');
+    $this->assertNotNull($queued);
+    $this->assertNull($queued->getValue());
+});
+
+it('clears cart and keeps identity on new order', function () {
+    Livewire::test('online-menu')
+        ->call('openDetail', $this->product->id)
+        ->call('addToCart')
+        ->set('customerName', 'John Doe')
+        ->set('customerPhone', '081234567890')
+        ->call('checkout')
+        ->call('newOrder')
+        ->assertSet('step', 'browse')
+        ->assertSet('cart', [])
+        ->assertSet('customerName', 'John Doe')
+        ->assertSet('customerPhone', '081234567890');
 });
