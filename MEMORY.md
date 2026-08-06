@@ -235,6 +235,7 @@ DB_PASSWORD=sajian
 ## Changelog
 
 ### 2026-08-06
+- **Public tracker form resized**: `/order/status` invoice + phone inputs upgraded to kiosk standard (`h-[56px] text-[18px] text-ink!`), Cek Status button to `h-[64px] w-full rounded-[50px]! text-[20px] font-[480]` — matching the Profil Saya / Keranjang forms.
 - **Profil Saya modal width fix**: Container widened from `max-w-md` to `max-w-2xl` (matches cart/product modals).
 - **Tracker phone locked**: `/order/status` phone field is disabled (read-only) when prefilled from the `sajian_customer` cookie; stays editable when no cookie. Hint shown under the field.
 - **Navbar user profile**: Added a person icon button (leftmost of the right icon cluster) opening a "Profil Saya" modal — shows/edits the session name + phone and saves changes back to the `sajian_customer` cookie (`saveUserProfile`). Reuses `customerName`/`customerPhone` so edits propagate to checkout prefill + tracker.

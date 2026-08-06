@@ -144,14 +144,14 @@ new class extends Component {
     @endif
 
     <form wire:submit="check" class="space-y-4">
-        <flux:input wire:model="invoice" placeholder="Nomor invoice Anda" />
+        <flux:input wire:model="invoice" placeholder="Nomor invoice Anda" class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
         <div>
-            <flux:input wire:model.live.debounce.500ms="phone" type="tel" :disabled="$this->phone !== ''" placeholder="Nomor HP / WA yang terdaftar" />
+            <flux:input wire:model.live.debounce.500ms="phone" type="tel" :disabled="$this->phone !== ''" placeholder="Nomor HP / WA yang terdaftar" class="h-[56px] text-[18px]" class:input="h-[56px] text-[18px] text-ink!" />
             @if ($this->phone !== '')
                 <p class="mt-2 text-[14px] text-ink/60">Nomor HP diambil dari profil Anda.</p>
             @endif
         </div>
-        <flux:button variant="primary" type="submit" class="w-full rounded-[50px]!">Cek Status</flux:button>
+        <flux:button variant="primary" type="submit" class="w-full text-[20px] font-[480] rounded-[50px]! h-[64px]">Cek Status</flux:button>
     </form>
 
     @if ($this->recentOrders->isNotEmpty())

@@ -709,6 +709,7 @@ Shown when no `sajian_customer` cookie exists. Data is saved to the cookie; chec
 ## Changelog
 
 ### 2026-08-06
+- **Public tracker form resized**: `/order/status` invoice + phone inputs match the kiosk standard (`h-[56px]`, `text-[18px]`, `text-ink!`); Cek Status button now `h-[64px] w-full rounded-[50px]! text-[20px] font-[480]` — identical to Profil Saya / Keranjang forms.
 - **Profil Saya modal width fix**: Container widened from `max-w-md` to `max-w-2xl` (672px) to match the cart/product modals and stop content rendering too small.
 - **User Profile Button + Modal**: Added a person-circle icon button (leftmost of the right cluster) opening a "Profil Saya" modal to view/edit session name + phone and save to the `sajian_customer` cookie.
 - **Header layout fix**: Track-order + cart buttons grouped tightly at the right edge (`flex shrink-0 gap-3 md:gap-4`); search bar fills remaining header space (removed the `max-w-2xl` cap).
