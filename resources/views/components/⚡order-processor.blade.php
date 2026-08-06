@@ -13,6 +13,15 @@ new class extends Component {
 
     public string $filterStatus = 'waiting';
 
+    public function mount(): void
+    {
+        $status = request()->query('status');
+
+        if (in_array($status, ['all', 'waiting', 'processing', 'success', 'cancelled'], true)) {
+            $this->filterStatus = $status;
+        }
+    }
+
     public function getOrdersProperty()
     {
         return Order::with(['customer', 'orderDetails.product'])

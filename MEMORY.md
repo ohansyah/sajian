@@ -158,6 +158,7 @@ WhatsApp (auth + web middleware)
 | HistoryList | Filterable transaction history | `admin/history` |
 | ReportView | Date range filter, revenue/profit summary | `admin/reports` |
 | WhatsAppSettings | Link to WhatsApp dashboard | `settings/whatsapp` |
+| DashboardSummary | Today's summary cards (online waiting/processing queue, done online/offline) | `dashboard` |
 
 ## Public Client-Side State (Cookies, 7-day lifetime)
 
@@ -235,6 +236,11 @@ DB_PASSWORD=sajian
 ## Changelog
 
 ### 2026-08-06
+- **Dashboard cards linked + colored**: `DashboardSummary` cards are now links — Online Menunggu/Diproses → `admin.orders?status=waiting|processing`; Selesai Online/Offline → `admin.history?type=online|onsite`. Backgrounds follow status color (yellow/blue/green soft `/20` tints). `OrderProcessor` and `HistoryList` read the `status`/`type` query param in `mount()` to open pre-filtered.
+- **Dashboard cards restyled**: `DashboardSummary` cards now follow the shared layout — label row + inline count with `(Rp total)` in `text-xl`; removed the status color dots and "Est. Omset:" text.
+- **Dashboard simplification**: Removed the "Ringkasan Bulan Ini" panel from `dashboard.blade.php`; the page now shows only the `DashboardSummary` cards.
+- **Dashboard summary (Feature 10)**: New `DashboardSummary` Livewire component — 4 cards: Online Menunggu (count + est. omset, open queue any date), Online Diproses (count + est. omset, open queue any date), Selesai Online & Offline (today only). Auto-refreshes via `wire:poll.30s`. Replaced the old static stat cards in `dashboard.blade.php`.
+- **DashboardTest fixed**: Added `RefreshDatabase` + `on_boarding` setting (was a pre-existing "no such table" failure). New `DashboardSummaryTest` covers queue/sum/date/type logic.
 - **Public tracker form resized**: `/order/status` invoice + phone inputs upgraded to kiosk standard (`h-[56px] text-[18px] text-ink!`), Cek Status button to `h-[64px] w-full rounded-[50px]! text-[20px] font-[480]` — matching the Profil Saya / Keranjang forms.
 - **Profil Saya modal width fix**: Container widened from `max-w-md` to `max-w-2xl` (matches cart/product modals).
 - **Tracker phone locked**: `/order/status` phone field is disabled (read-only) when prefilled from the `sajian_customer` cookie; stays editable when no cookie. Hint shown under the field.

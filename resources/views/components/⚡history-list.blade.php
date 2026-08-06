@@ -11,6 +11,15 @@ new class extends Component {
     public string $filterType = 'all';
     public ?Order $showOrder = null;
 
+    public function mount(): void
+    {
+        $type = request()->query('type');
+
+        if (in_array($type, ['all', 'online', 'onsite'], true)) {
+            $this->filterType = $type;
+        }
+    }
+
     public function getOrdersProperty()
     {
         $search = str_replace(['%', '_'], ['\%', '\_'], $this->search);
