@@ -31,6 +31,16 @@ new class extends Component {
             ->paginate(15);
     }
 
+    public function getCountsProperty(): array
+    {
+        return Order::where('type', 'online')
+            ->whereIn('order_status', ['waiting', 'processing'])
+            ->selectRaw('order_status, count(*) as total')
+            ->groupBy('order_status')
+            ->pluck('total', 'order_status')
+            ->toArray();
+    }
+
     public function setFilter(string $status): void
     {
         $this->filterStatus = $status;
@@ -112,6 +122,15 @@ new class extends Component {
             default => 'zinc',
         };
     }
+
+    public function getBadgeTint(string $status): string
+    {
+        return match($status) {
+            'waiting' => 'bg-yellow-400/25 text-yellow-800',
+            'processing' => 'bg-blue-400/20 text-blue-800',
+            default => 'bg-ink/10 text-ink',
+        };
+    }
 }; ?>
 
 <div>
@@ -125,9 +144,15 @@ new class extends Component {
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach (['all' => 'Semua', 'waiting' => 'Menunggu', 'processing' => 'Diproses', 'success' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $status => $label)
             <button wire:click="setFilter('{{ $status }}')"
-                class="rounded-[50px] px-5 py-[10px] text-[16px] font-[480] leading-[1.40] tracking-[-0.10px] transition
+                class="flex items-center gap-2 rounded-[50px] px-5 py-[10px] text-[16px] font-[480] leading-[1.40] tracking-[-0.10px] transition
                     {{ $filterStatus === $status ? 'bg-ink text-on-primary' : 'bg-canvas text-ink ring-1 ring-inset ring-hairline hover:bg-surface-soft' }}">
                 {{ $label }}
+                @if (in_array($status, ['waiting', 'processing'], true) && isset($this->counts[$status]))
+                    <span class="flex h-[24px] min-w-[24px] items-center justify-center rounded-full px-1.5 text-[13px] font-[700] leading-none
+                        {{ $filterStatus === $status ? 'bg-white/20 text-on-primary' : $this->getBadgeTint($status) }}">
+                        {{ $this->counts[$status] > 9 ? '9+' : $this->counts[$status] }}
+                    </span>
+                @endif
             </button>
         @endforeach
     </div>

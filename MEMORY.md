@@ -235,6 +235,9 @@ DB_PASSWORD=sajian
 
 ## Changelog
 
+### 2026-08-07
+- **Order status tab badges**: `OrderProcessor` now shows live count badges on the Menunggu and Diproses filter tabs (`admin/orders`). Counts are all-time online orders grouped by `order_status` (single grouped query via computed `counts` property); badge renders `9+` when >9. Badges follow the status color scheme (`bg-yellow-400/25` waiting / `bg-blue-400/20` processing, white on the active tab). New `OrderProcessorTest` (6 tests) covers count scope, exact vs `9+` rendering, color tints, and exclusion of success/cancelled/onsite orders.
+
 ### 2026-08-06
 - **Dashboard cards linked + colored**: `DashboardSummary` cards are now links — Online Menunggu/Diproses → `admin.orders?status=waiting|processing`; Selesai Online/Offline → `admin.history?type=online|onsite`. Backgrounds follow status color (yellow/blue/green soft `/20` tints). `OrderProcessor` and `HistoryList` read the `status`/`type` query param in `mount()` to open pre-filtered.
 - **Dashboard cards restyled**: `DashboardSummary` cards now follow the shared layout — label row + inline count with `(Rp total)` in `text-xl`; removed the status color dots and "Est. Omset:" text.
